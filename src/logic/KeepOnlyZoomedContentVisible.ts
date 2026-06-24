@@ -7,6 +7,7 @@ import { rangeSetToArray } from "./utils/rangeSetToArray";
 import { LoggerService } from "../services/LoggerService";
 
 const zoomMarkHidden = Decoration.replace({ block: true });
+const indentStripDecoration = Decoration.replace({});
 
 const zoomStateField = StateField.define<DecorationSet>({
   create: () => {
@@ -30,6 +31,42 @@ const zoomStateField = StateField.define<DecorationSet>({
           value = value.update({
             add: [zoomMarkHidden.range(e.value.to + 1, tr.newDoc.length)],
           });
+        }
+
+        // Reduce indentation: find the minimum indentation among visible lines,
+        // then strip that many spaces from the beginning of each visible line.
+        const doc = tr.newDoc;
+        let minIndent = Infinity;
+        let pos = e.value.from;
+        while (pos <= e.value.to) {
+          const line = doc.lineAt(pos);
+          if (line.text.trim().length > 0) {
+            const indent = line.text.match(/^\s*/)![0].length;
+            if (indent < minIndent) {
+              minIndent = indent;
+            }
+          }
+          pos = line.to + 1;
+        }
+
+        if (minIndent > 0 && minIndent < Infinity) {
+          pos = e.value.from;
+          while (pos <= e.value.to) {
+            const line = doc.lineAt(pos);
+            const currentIndent = line.text.match(/^\s*/)![0].length;
+            const stripAmount = Math.min(currentIndent, minIndent);
+            if (stripAmount > 0) {
+              value = value.update({
+                add: [
+                  indentStripDecoration.range(
+                    line.from,
+                    line.from + stripAmount
+                  ),
+                ],
+              });
+            }
+            pos = line.to + 1;
+          }
         }
       }
 
