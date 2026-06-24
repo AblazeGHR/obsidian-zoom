@@ -94,6 +94,9 @@ export class ZoomFeature implements Feature {
       return;
     }
 
+    // Push current zoom state before going deeper
+    this.keepOnlyZoomedContentVisible.pushCurrentZoomState(view.state);
+
     this.keepOnlyZoomedContentVisible.keepOnlyZoomedContentVisible(
       view,
       range.from,
@@ -108,6 +111,17 @@ export class ZoomFeature implements Feature {
   public zoomOut(view: EditorView) {
     const l = this.logger.bind("ZoomFeature:zoomIn");
     l("zooming out");
+
+    this.keepOnlyZoomedContentVisible.zoomOutOneLevel(view);
+
+    for (const cb of this.zoomOutCallbacks) {
+      cb(view);
+    }
+  }
+
+  public zoomOutAll(view: EditorView) {
+    const l = this.logger.bind("ZoomFeature:zoomOutAll");
+    l("zooming out all");
 
     this.keepOnlyZoomedContentVisible.showAllContent(view);
 

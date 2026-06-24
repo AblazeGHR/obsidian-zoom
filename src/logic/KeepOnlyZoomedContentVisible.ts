@@ -82,6 +82,8 @@ const zoomStateField = StateField.define<DecorationSet>({
 });
 
 export class KeepOnlyZoomedContentVisible {
+  private zoomStack: Array<{ from: number; to: number }> = [];
+
   constructor(private logger: LoggerService) {}
 
   public getExtension(): Extension {
@@ -112,6 +114,54 @@ export class KeepOnlyZoomedContentVisible {
     }
 
     return null;
+  }
+
+  public pushCurrentZoomState(state: EditorState) {
+    const visible = this.calculateVisibleContentRange(state);
+    if (visible) {
+      this.zoomStack.push(visible);
+      this.logger.log(
+        "KeepOnlyZoomedContent:pushCurrentZoomState",
+        "pushed zoom state",
+        visible.from,
+        visible.to,
+        "stack depth:",
+        this.zoomStack.length
+      );
+    }
+  }
+
+  public zoomOutOneLevel(view: EditorView) {
+    this.logger.log(
+      "KeepOnlyZoomedContent:zoomOutOneLevel",
+      "zooming out one level",
+      "stack depth:",
+      this.zoomStack.length
+    );
+
+    if (this.zoomStack.length > 0) {
+      const prevRange = this.zoomStack.pop()!;
+      this.logger.log(
+        "KeepOnlyZoomedContent:zoomOutOneLevel",
+        "restoring previous zoom level",
+        prevRange.from,
+        prevRange.to
+      );
+
+      view.dispatch({
+        effects: [zoomInEffect.of(prevRange)],
+      });
+
+      view.dispatch({
+        effects: [
+          EditorView.scrollIntoView(view.state.selection.main, {
+            y: "center",
+          }),
+        ],
+      });
+    } else {
+      this.showAllContent(view);
+    }
   }
 
   public keepOnlyZoomedContentVisible(
@@ -148,6 +198,8 @@ export class KeepOnlyZoomedContentVisible {
 
   public showAllContent(view: EditorView) {
     this.logger.log("KeepOnlyZoomedContent:showAllContent", "show all content");
+
+    this.zoomStack = [];
 
     view.dispatch({ effects: [zoomOutEffect.of()] });
     view.dispatch({

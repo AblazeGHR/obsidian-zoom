@@ -17,6 +17,7 @@ export interface CalculateHiddenContentRanges {
 
 export interface ZoomOut {
   zoomOut(view: EditorView): void;
+  zoomOutAll(view: EditorView): void;
 }
 
 export class ResetZoomWhenVisibleContentBoundariesViolatedFeature
@@ -50,7 +51,7 @@ export class ResetZoomWhenVisibleContentBoundariesViolatedFeature
     const l = this.logger.bind(
       "ResetZoomWhenVisibleContentBoundariesViolatedFeature:visibleContentBoundariesViolated"
     );
-    l("visible content boundaries violated, zooming out");
-    this.zoomOut.zoomOut(getEditorViewFromEditorState(state));
+    l("visible content boundaries violated, zooming out all");
+    this.zoomOut.zoomOutAll(getEditorViewFromEditorState(state));
   }
 }
